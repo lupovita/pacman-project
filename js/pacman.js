@@ -42,8 +42,6 @@ function movePacman(ev) {
     if (nextCell.type === WALL) return
 
     if (nextCell.content.type === TYPES.foodType) {
-        
-        updateScore(nextCell.content.value)
 
         switch (nextCell.content) {
             case FOOD:
@@ -67,26 +65,29 @@ function movePacman(ev) {
                 break;
         }
 
+        updateScore(nextCell.content.value)
+
         if (gGame.foodCount === 0) {
             gGame.isVictory = true
             gameFinished()
         }
     }
     else if (nextCell.content.type === TYPES.ghostType) {
+
         if (gPacman.isSuper) {
             const ghost = nextCell.content
 
             if (ghost.currCellContent.type === TYPES.foodType) {
-                switch (ghost.currCellContent) {
-                    case FOOD: 
-                        updateScore(ghost.currCellContent.value)
-                        updateFoodCount(-1)
-                        break;
-                    case SUPER_FOOD: return
-                        break;
-                    case CHERRY:
-                        updateScore(ghost.currCellContent.value)
-                        break;
+                
+                if (ghost.currCellContent === SUPER_FOOD) return
+
+                if (ghost.currCellContent === FOOD) updateFoodCount(-1)
+
+                updateScore(ghost.currCellContent.value)
+
+                if (gGame.foodCount === 0) {
+                    gGame.isVictory = true
+                    gameFinished()
                 }
             }
             removeGhost(ghost)

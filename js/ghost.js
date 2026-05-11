@@ -3,7 +3,7 @@
 const GHOST = '&#9781;'
 const GHOST_DOM_EDIBLE = getGhostDom(0)
 const GHOSTS_AMOUNT = 4
-const TIME_DELAY_INTERVAL_GHOST = 1000
+const TIME_DELAY_INTERVAL_GHOST = 500
 
 var gGhosts = []
 var gRemovedGhosts = []
@@ -108,11 +108,11 @@ function renderGhosts(isSuperPowerMode) {
 }
 
 function reviveGhosts() {
-    // model
     while (gRemovedGhosts.length > 0) {
+        // model
         const ghost = gRemovedGhosts.pop()
         gGhosts.push(ghost)
-
+        
         ghost.location = getRandomEmptyLocation(gBoard, isFoodOrEmptyLocation)
         ghost.currCellContent = gBoard[ghost.location.i][ghost.location.j].content
         gBoard[ghost.location.i][ghost.location.j].content = ghost
