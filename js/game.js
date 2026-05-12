@@ -47,20 +47,38 @@ function buildBoard() {
 
         for (var j = 0; j < SIZE; j++) {
             board[i][j] = {type: FLOOR, content: FOOD}
-
-            if (i === 0 || i === SIZE - 1 ||
-                j === 0 || j === SIZE - 1 ||
-                (j === 3 && i > 4 && i < SIZE - 2)) {
-                board[i][j] = {type: WALL, content: EMPTY}
-                updateFoodCount(-1) // -1 for each wall
-            }
-            if (i === 1 && (j === 1 || j === SIZE - 2) ||
-                i === SIZE - 2 && (j === 1 || j === SIZE - 2)) {
-                board[i][j].content = SUPER_FOOD
-            }
+            
+            addWall(board, {i, j}, {height: SIZE, width:SIZE})
+            addSuperFood(board, {i, j}, {height: SIZE, width:SIZE})
         }
     }
     return board
+}
+
+function addWall(board, location, boardDimensions) {
+    const i = location.i, j = location.j
+    const boardHeight = boardDimensions.height, boardWidth = boardDimensions.width
+    
+    if (i === 0 || i === boardHeight - 1 ||
+        j === 0 || j === boardWidth - 1 ||
+        (j === 3 && i > 4 && i < boardHeight - 2)) {
+
+        board[i][j] = {type: WALL, content: EMPTY}
+        updateFoodCount(-1) // -1 for each wall
+    }
+}
+
+function addSuperFood(board, location, boardDimensions) {
+    const i = location.i, j = location.j
+    const boardHeight = boardDimensions.height, boardWidth = boardDimensions.width
+    
+    if (board[i][j].type === WALL) return
+
+    if (i === 1 && (j === 1 || j === boardWidth - 2) ||
+        i === boardHeight - 2 && (j === 1 || j === boardWidth - 2)) {
+
+        board[i][j].content = SUPER_FOOD
+    }
 }
 
 function updateScore(score) {
@@ -71,6 +89,14 @@ function updateScore(score) {
 function updateFoodCount(foodCount) {
     gGame.foodCount += foodCount
     document.querySelector('h3 span').innerText = gGame.foodCount
+    checkVictory()
+}
+
+function checkVictory() {
+    if (gGame.foodCount === 0) {
+        gGame.isVictory = true
+        gameFinished()
+    }
 }
 
 function gameFinished() {
@@ -97,10 +123,10 @@ function resetGame() {
 
 function addCherry() {
     // Model
-    const location = getRandomEmptyLocation(gBoard, isEmptyLocation)
-    if (!location) return
-    gBoard[location.i][location.j].content = CHERRY
+    const availableLocation = getRandomAvailableLocation(gBoard, isEmptyLocation)
+    if (!availableLocation) return
+    gBoard[availableLocation.i][availableLocation.j].content = CHERRY
 
     // Dom
-    renderCell(location, CHERRY.dom)
+    renderCell(availableLocation, CHERRY.dom)
 }

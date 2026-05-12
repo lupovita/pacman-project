@@ -4,17 +4,18 @@ const GHOST = '&#9781;'
 const GHOST_DOM_EDIBLE = getGhostDom(0)
 const GHOSTS_AMOUNT = 4
 const TIME_DELAY_INTERVAL_GHOST = 500
+const EAT_GHOST_AUDIO_SRC = 'audio/eat_ghost.mp3'
 
 var gGhosts = []
 var gRemovedGhosts = []
 var gIntervalIdGhosts
 
 function createGhost(board) {
-    const location = getRandomEmptyLocation(board, isFoodOrEmptyLocation)
-    const cellContent = board[location.i][location.j].content
+    const availableLocation = getRandomAvailableLocation(board, isFoodOrEmptyLocation)
+    const cellContent = board[availableLocation.i][availableLocation.j].content
 
     const ghost = {
-        location: location,
+        location: availableLocation,
         currCellContent: cellContent,
         model: GHOST,
         dom: getGhostDom(gGhosts.length + 1),
@@ -51,18 +52,14 @@ function moveGhost(ghost) {
     if (nextCell.type === WALL) return
     if (nextCell.content.type === TYPES.ghostType) return
     if (nextCell.content.type === TYPES.pacmanType) {
-        if (gPacman.isSuper) {
-            removeGhost(ghost)
-            playAudio(EAT_GHOST_AUDIO_SRC)
-            return
-        }
-        else {
-            gGame.isVictory = false
-            gameFinished()
-            // pacman is killed, removing him from board
-            renderCell(nextLocation, EMPTY.dom)
-            return
-        }
+
+        if (gPacman.isSuper) return // ghosts won't get eaten by pacman willingly
+
+        // pacman is killed, removing him from board
+        renderCell(nextLocation, EMPTY.dom)
+        gGame.isVictory = false
+        gameFinished()
+        return
     }
 
     // model
@@ -73,8 +70,8 @@ function moveGhost(ghost) {
 
     // model
     ghost.location = nextLocation
-    ghost.currCellContent = gBoard[ghost.location.i][ghost.location.j].content
-    gBoard[ghost.location.i][ghost.location.j].content = ghost
+    ghost.currCellContent = nextCell.content
+    gBoard[nextLocation.i][nextLocation.j].content = ghost
 
     // DOM
     const ghostDom = gPacman.isSuper ? GHOST_DOM_EDIBLE : ghost.dom
@@ -85,13 +82,12 @@ function removeGhost(ghost) {
     const ghostIndex = getGhostIndex(ghost)
 
     if (ghostIndex === -1) return
-
-    // model
     gRemovedGhosts.push(gGhosts.splice(ghostIndex, 1)[0])
-    gBoard[ghost.location.i][ghost.location.j].content = ghost.currCellContent
+    playAudio(EAT_GHOST_AUDIO_SRC)
 
-    // DOM
-    renderCell(ghost.location, ghost.currCellContent.dom)
+    // No need to change gBoard cellContent because pacman will move over that cell.
+    // Also no need to render the cell because pacman will render over that cell when he moves.
+    // if the ghost would run into pacman on super mode, then it is needed.
 }
 
 function getGhostIndex(ghost) {
@@ -111,14 +107,11 @@ function reviveGhosts() {
     while (gRemovedGhosts.length > 0) {
         // model
         const ghost = gRemovedGhosts.pop()
-        gGhosts.push(ghost)
-        
-        ghost.location = getRandomEmptyLocation(gBoard, isFoodOrEmptyLocation)
+        ghost.location = getRandomAvailableLocation(gBoard, isFoodOrEmptyLocation)
         ghost.currCellContent = gBoard[ghost.location.i][ghost.location.j].content
+        gGhosts.push(ghost)
         gBoard[ghost.location.i][ghost.location.j].content = ghost
-
-        // Dom
-        renderCell(ghost.location, ghost.dom)
+        // renderGhosts() is called after this function, to loop over all ghosts and not only revived ones.
     }
 }
 

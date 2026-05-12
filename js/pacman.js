@@ -1,10 +1,9 @@
 'use strict'
 
-const PACMAN = {model: '😷', dom: '<img class="pacman" src="images/pacman.png">'}
+const PACMAN = {model: '😷', dom: getPacmanDom(0)}
 const EAT_FOOD_AUDIO_SRC = 'audio/eat_food.mp3'
 const EAT_SUPER_FOOD_AUDIO_SRC = 'audio/eat_super_food.mp3'
 const EAT_CHERRY_AUDIO_SRC = 'audio/eat_cherry.mp3'
-const EAT_GHOST_AUDIO_SRC = 'audio/eat_ghost.mp3'
 const POWER_UP_MODE_FINISHED_AUDIO_SRC = 'audio/power_up_mode_finished.mp3'
 
 const TIMEOUT_DELAY_IS_SUPER = 5000
@@ -13,11 +12,12 @@ var gPacman;
 var gTimeoutIdSuperMode
 
 function createPacman(board) {
-    const location = getRandomEmptyLocation(board, isFoodOrEmptyLocation)
+    const availableLocation = getRandomAvailableLocation(board, isFoodOrEmptyLocation)
 
     gPacman = {
-        location: location,
+        location: availableLocation,
         isSuper: false,
+        deg: 0,
         model: PACMAN.model,
         dom: PACMAN.dom,
         type: TYPES.pacmanType
@@ -34,43 +34,26 @@ function movePacman(ev) {
 
     if (!nextLocation) return
 
-    // rotate pacman according to the direction clicked
-    rotatePacman(ev)
-
     var nextCell = gBoard[nextLocation.i][nextLocation.j]
 
     if (nextCell.type === WALL) return
 
     if (nextCell.content.type === TYPES.foodType) {
+        const food = nextCell.content
 
-        switch (nextCell.content) {
+        switch (food) {
             case FOOD:
-                updateFoodCount(-1)
-                playAudio(EAT_FOOD_AUDIO_SRC)
+                eatFood()
                 break;
-
             case SUPER_FOOD:
-                // When Pacman already in super mode, he cannot eat another Super Food.
-                if (gPacman.isSuper) return 
-                
-                updateFoodCount(-1)
-                gPacman.isSuper = true
-                renderGhosts(gPacman.isSuper)
-                gTimeoutIdSuperMode = setTimeout(endSuperPowerMode, TIMEOUT_DELAY_IS_SUPER)
-                playAudio(EAT_SUPER_FOOD_AUDIO_SRC)
+                if (gPacman.isSuper) return  // When Pacman already in super mode, he cannot eat another Super Food.
+                eatSuperFood()
                 break;
-
             case CHERRY:
-                playAudio(EAT_CHERRY_AUDIO_SRC)
+                eatCherry()
                 break;
         }
-
-        updateScore(nextCell.content.value)
-
-        if (gGame.foodCount === 0) {
-            gGame.isVictory = true
-            gameFinished()
-        }
+        updateScore(food.value)
     }
     else if (nextCell.content.type === TYPES.ghostType) {
 
@@ -78,29 +61,23 @@ function movePacman(ev) {
             const ghost = nextCell.content
 
             if (ghost.currCellContent.type === TYPES.foodType) {
-                
-                if (ghost.currCellContent === SUPER_FOOD) return
+                const food = ghost.currCellContent
 
-                if (ghost.currCellContent === FOOD) updateFoodCount(-1)
+                if (food === SUPER_FOOD) return
 
-                updateScore(ghost.currCellContent.value)
+                if (food === FOOD) updateFoodCount(-1)
 
-                if (gGame.foodCount === 0) {
-                    gGame.isVictory = true
-                    gameFinished()
-                }
+                updateScore(food.value)
             }
             removeGhost(ghost)
-            playAudio(EAT_GHOST_AUDIO_SRC)
         }
         else {
-            gGame.isVictory = false
-            gameFinished()
             // remove pacman from the board
             renderCell(gPacman.location, EMPTY.dom)
+            gGame.isVictory = false
+            gameFinished()
             return
         }
-    
     }
 
     // update the model
@@ -111,17 +88,36 @@ function movePacman(ev) {
 
     // update the model
     gPacman.location = nextLocation
-    gBoard[gPacman.location.i][gPacman.location.j].content = gPacman
+    gBoard[nextLocation.i][nextLocation.j].content = gPacman
     
     // update the DOM
+    // update gPacman.dom according to his new deg, which was updated in getNextLocation(eventKeyboard)
+    gPacman.dom = getPacmanDom(gPacman.deg)
     renderCell(gPacman.location, gPacman.dom)
+}
+
+function eatFood() {
+    updateFoodCount(-1)
+    playAudio(EAT_FOOD_AUDIO_SRC)
+}
+
+function eatSuperFood() {
+    updateFoodCount(-1)
+    gPacman.isSuper = true
+    renderGhosts(gPacman.isSuper)
+    gTimeoutIdSuperMode = setTimeout(endSuperPowerMode, TIMEOUT_DELAY_IS_SUPER)
+    playAudio(EAT_SUPER_FOOD_AUDIO_SRC)
+}
+
+function eatCherry() {
+    playAudio(EAT_CHERRY_AUDIO_SRC)
 }
 
 function endSuperPowerMode() {
     if (!gGame.isOn) return
     gPacman.isSuper = false
     reviveGhosts()
-    renderGhosts(gPacman.isSuper)
+    renderGhosts()
     playAudio(POWER_UP_MODE_FINISHED_AUDIO_SRC)
 }
 
@@ -133,15 +129,19 @@ function getNextLocation(eventKeyboard) {
     switch (eventKeyboard.code) {
         case 'ArrowUp':
             nextLocation.i--;
+            gPacman.deg = -90;
             break;
         case 'ArrowDown':
             nextLocation.i++;
+            gPacman.deg = 90;
             break;
         case 'ArrowLeft':
             nextLocation.j--;
+            gPacman.deg = 180;
             break;
         case 'ArrowRight':
             nextLocation.j++;
+            gPacman.deg = 0;
             break;
         default:
             return null;
@@ -149,6 +149,10 @@ function getNextLocation(eventKeyboard) {
     return nextLocation;
 }
 
-function rotatePacman(eventKeyboard) { 
-    gPacman.dom = `<img class="pacman ${eventKeyboard.code}" src="images/pacman.png">`
+function getPacmanDom(deg) {
+    return `<img class="pacman" src="images/pacman.png" style="transform: rotate(${deg}deg)">`
 }
+
+// function rotatePacman(eventKeyboard) { 
+//     gPacman.dom = `<img class="pacman ${eventKeyboard.code}" src="images/pacman.png">`
+// }

@@ -45,14 +45,14 @@ function playAudio(audioSrc) {
 	audio.play()
 }
 
-function getRandomEmptyLocation(board, isEmptyLocationFunc) {
-	const emptyLocations = getEmptyLocationsInBoard(board, isEmptyLocationFunc)
+function getRandomAvailableLocation(board, isAvailableLocationFunc) {
+	const availableLocations = getAvailableLocationsInBoard(board, isAvailableLocationFunc)
 
-	if (emptyLocations.length === 0) {
+	if (availableLocations.length === 0) {
 		return null
 	}
 
-	return getRandomLocation(emptyLocations)
+	return getRandomLocation(availableLocations)
 }
 
 function getRandomLocation(locations) {
@@ -61,14 +61,14 @@ function getRandomLocation(locations) {
 	return locations[randIdx]
 }
 
-function getEmptyLocationsInBoard(board, isEmptyLocationFunc) {
+function getAvailableLocationsInBoard(board, isAvailableLocationFunc) {
 	const res = []
 
 	for (var i = 0; i < board.length; i++) {
 		for (var j = 0; j < board[0].length; j++) {
-			const location = {i: i, j: j}
+			const location = {i, j}
 
-			if (isEmptyLocationFunc(location, board)) {
+			if (isAvailableLocationFunc(location, board)) {
 				res.push(location)
 			}
 		}
